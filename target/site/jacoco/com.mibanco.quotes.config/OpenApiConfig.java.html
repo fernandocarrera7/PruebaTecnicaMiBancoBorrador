@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>OpenApiConfig.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">mi-banco-quotes</a> &gt; <a href="index.source.html" class="el_package">com.mibanco.quotes.config</a> &gt; <span class="el_source">OpenApiConfig.java</span></div><h1>OpenApiConfig.java</h1><pre class="source lang-java linenums">package com.mibanco.quotes.config;
+import io.swagger.v3.oas.models.*;
+import io.swagger.v3.oas.models.info.*;
+import io.swagger.v3.oas.models.security.*;
+import org.springframework.context.annotation.*;
+
+<span class="nc" id="L7">@Configuration public class OpenApiConfig{</span>
+    @Bean
+    public OpenAPI open(){
+
+<span class="nc" id="L11">    return new OpenAPI()</span>
+<span class="nc" id="L12">            .info(new Info().</span>
+<span class="nc" id="L13">                    title(&quot;Mi Banco - Quotes API&quot;).version(&quot;v1&quot;))</span>
+<span class="nc" id="L14">                    .components(new Components()</span>
+<span class="nc" id="L15">                            .addSecuritySchemes(&quot;apiKey&quot;, new SecurityScheme()</span>
+<span class="nc" id="L16">                                    .type(SecurityScheme.Type.APIKEY)</span>
+<span class="nc" id="L17">                                    .in(SecurityScheme.In.HEADER)</span>
+<span class="nc" id="L18">                                    .name(&quot;X-API-KEY&quot;)))</span>
+<span class="nc" id="L19">            .addSecurityItem(new SecurityRequirement()</span>
+<span class="nc" id="L20">                    .addList(&quot;apiKey&quot;));</span>
+    }
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

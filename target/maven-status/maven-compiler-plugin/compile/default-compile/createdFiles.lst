@@ -1,0 +1,16 @@
+com\mibanco\quotes\model\QuoteResponse$QuoteResponseBuilder.class
+com\mibanco\quotes\config\OpenApiConfig.class
+com\mibanco\quotes\model\QuoteResponse.class
+com\mibanco\quotes\config\JacksonConfig.class
+com\mibanco\quotes\security\ApiKeyWebFilter.class
+com\mibanco\quotes\model\Usage.class
+com\mibanco\quotes\model\Adjustment.class
+com\mibanco\quotes\service\QuoteService.class
+com\mibanco\quotes\logging\TraceFilter.class
+com\mibanco\quotes\model\QuoteRequest.class
+com\mibanco\quotes\entity\QuoteEntity.class
+com\mibanco\quotes\model\Adjustment$AdjustmentBuilder.class
+com\mibanco\quotes\Application.class
+com\mibanco\quotes\repository\QuoteRepository.class
+com\mibanco\quotes\entity\QuoteEntity$QuoteEntityBuilder.class
+com\mibanco\quotes\controller\QuoteController.class

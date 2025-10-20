@@ -1,0 +1,13 @@
+C:\Users\LEGION\Pictures\mi-banco-quotes-mssql-docker-redis\src\main\java\com\mibanco\quotes\Application.java
+C:\Users\LEGION\Pictures\mi-banco-quotes-mssql-docker-redis\src\main\java\com\mibanco\quotes\config\JacksonConfig.java
+C:\Users\LEGION\Pictures\mi-banco-quotes-mssql-docker-redis\src\main\java\com\mibanco\quotes\config\OpenApiConfig.java
+C:\Users\LEGION\Pictures\mi-banco-quotes-mssql-docker-redis\src\main\java\com\mibanco\quotes\controller\QuoteController.java
+C:\Users\LEGION\Pictures\mi-banco-quotes-mssql-docker-redis\src\main\java\com\mibanco\quotes\entity\QuoteEntity.java
+C:\Users\LEGION\Pictures\mi-banco-quotes-mssql-docker-redis\src\main\java\com\mibanco\quotes\logging\TraceFilter.java
+C:\Users\LEGION\Pictures\mi-banco-quotes-mssql-docker-redis\src\main\java\com\mibanco\quotes\model\Adjustment.java
+C:\Users\LEGION\Pictures\mi-banco-quotes-mssql-docker-redis\src\main\java\com\mibanco\quotes\model\QuoteRequest.java
+C:\Users\LEGION\Pictures\mi-banco-quotes-mssql-docker-redis\src\main\java\com\mibanco\quotes\model\QuoteResponse.java
+C:\Users\LEGION\Pictures\mi-banco-quotes-mssql-docker-redis\src\main\java\com\mibanco\quotes\model\Usage.java
+C:\Users\LEGION\Pictures\mi-banco-quotes-mssql-docker-redis\src\main\java\com\mibanco\quotes\repository\QuoteRepository.java
+C:\Users\LEGION\Pictures\mi-banco-quotes-mssql-docker-redis\src\main\java\com\mibanco\quotes\security\ApiKeyWebFilter.java
+C:\Users\LEGION\Pictures\mi-banco-quotes-mssql-docker-redis\src\main\java\com\mibanco\quotes\service\QuoteService.java

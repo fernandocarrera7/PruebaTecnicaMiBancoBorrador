@@ -1,0 +1,59 @@
+services:
+  api:
+    build: .
+    image: mi-banco-quotes:latest
+    ports: ['8080:8080']
+    environment:
+      SPRING_R2DBC_URL: r2dbc:mssql://sqlserver:1433/quotesdb?ssl=false
+      SPRING_R2DBC_USERNAME: sa
+      SPRING_R2DBC_PASSWORD: Systemas.00
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+      SECURITY_API_KEY: super-secret-key
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      dbinit:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      - ACCEPT_EULA=Y
+      - MSSQL_SA_PASSWORD=Systemas.00
+      - MSSQL_PID=Express
+    ports: ['1433:1433']
+    volumes:
+      - mssqldata:/var/opt/mssql
+    healthcheck:
+      test: [ 'CMD-SHELL', "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'Systemas.00' -C -Q 'SELECT 1' > /dev/null || exit 1" ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  dbinit:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    volumes:
+      - ./db-init:/init:ro
+    # Ejecuta tu script con bash
+    entrypoint: ["/bin/bash", "/init/entrypoint.sh"]
+    restart: "no"
+
+  redis:
+    image: redis:7-alpine
+    ports: [ '6379:6379' ]
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  mssqldata:

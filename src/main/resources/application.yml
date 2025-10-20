@@ -1,0 +1,22 @@
+spring:
+  application:
+    name: mi-banco-quotes
+  r2dbc:
+    url: ${SPRING_R2DBC_URL:r2dbc:mssql://sqlserver:1433/quotesdb?ssl=false}
+    username: ${SPRING_R2DBC_USERNAME:sa}
+    password: ${SPRING_R2DBC_PASSWORD:Systemas.00}
+  data:
+    redis:
+      host: ${SPRING_DATA_REDIS_HOST:redis}
+      port: ${SPRING_DATA_REDIS_PORT:6379}
+server:
+  port: 8080
+security:
+  api-key: ${SECURITY_API_KEY:super-secret-key}
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+logging:
+  level:
+    root: INFO
+    com.mibanco: DEBUG

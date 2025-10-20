@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>QuoteService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">mi-banco-quotes</a> &gt; <a href="index.source.html" class="el_package">com.mibanco.quotes.service</a> &gt; <span class="el_source">QuoteService.java</span></div><h1>QuoteService.java</h1><pre class="source lang-java linenums">package com.mibanco.quotes.service;
+import com.fasterxml.jackson.databind.*;
+import com.mibanco.quotes.entity.*;
+import com.mibanco.quotes.logging.TraceFilter;
+import com.mibanco.quotes.model.*;
+import com.mibanco.quotes.repository.*;
+import lombok.*;
+import org.apache.commons.codec.digest.*;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
+import org.springframework.data.redis.core.*;
+import org.springframework.stereotype.*;
+import reactor.core.publisher.*;
+import java.math.*;
+import java.time.*;
+import java.util.*;
+@Service @RequiredArgsConstructor
+public class QuoteService{
+
+<span class="fc" id="L21">    private static final Logger log= LoggerFactory.getLogger(QuoteService.class);</span>
+<span class="fc" id="L22">    private static final BigDecimal BASE=new BigDecimal(&quot;500.00&quot;);</span>
+    private final QuoteRepository repo;
+    private final ReactiveStringRedisTemplate redis;
+    private final ObjectMapper mapper;
+    private String cacheKey(QuoteRequest r){
+        try{
+<span class="fc" id="L28">            return &quot;quote:&quot;+DigestUtils</span>
+<span class="fc" id="L29">                    .sha256Hex(mapper.writeValueAsBytes(r));</span>
+<span class="nc" id="L30">        }catch(Exception e)</span>
+<span class="nc" id="L31">        {throw new RuntimeException(e);</span>
+        }
+    }
+    public Mono&lt;QuoteResponse&gt; quote(QuoteRequest r){
+<span class="fc" id="L35">        final String key=cacheKey(r);</span>
+<span class="fc" id="L36">        return redis.opsForValue()</span>
+<span class="fc" id="L37">                .get(key)</span>
+<span class="fc" id="L38">                .doOnNext(j-&gt;log.debug(&quot;Cache HIT key={} traceId={}&quot;, key, MDC.get(TraceFilter.TRACE_ID)))</span>
+<span class="fc" id="L39">                .flatMap(j-&gt;Mono.fromCallable(()-&gt;mapper.readValue(j, QuoteResponse.class)))</span>
+<span class="fc" id="L40">                .switchIfEmpty(Mono.defer(()-&gt;{</span>
+<span class="fc" id="L41">                    log.debug(&quot;Cache MISS key={} traceId={}&quot;, key, MDC.get(TraceFilter.TRACE_ID));</span>
+<span class="fc" id="L42">                    return computeAndPersist(r)</span>
+<span class="fc" id="L43">                            .flatMap(resp-&gt;redis</span>
+<span class="fc" id="L44">                                    .opsForValue()</span>
+<span class="fc" id="L45">                                    .set(key, unchecked(()-&gt;mapper.writeValueAsString(resp)), Duration.ofMinutes(5))</span>
+<span class="fc" id="L46">                                    .doOnNext(b-&gt;log.debug(&quot;Cache SET key={} ttl=300s traceId={}&quot;, key, MDC.get(TraceFilter.TRACE_ID)))</span>
+<span class="fc" id="L47">                                    .thenReturn(resp));</span>
+                }));
+
+    }
+
+    public Mono&lt;QuoteResponse&gt; findById(java.util.UUID id){
+<span class="fc" id="L53">        log.debug(&quot;Find by id={} traceId={}&quot;, id, MDC.get(TraceFilter.TRACE_ID));</span>
+<span class="fc" id="L54">        return repo.findById(id)</span>
+<span class="fc" id="L55">                .map(e-&gt;QuoteResponse.builder()</span>
+<span class="fc" id="L56">                        .id(e.getId())</span>
+<span class="fc" id="L57">                        .base(e.getBasePrice())</span>
+<span class="fc" id="L58">                        .total(e.getTotal())</span>
+<span class="fc" id="L59">                        .createdAt(e.getCreatedAt().atOffset(ZoneOffset.UTC).toInstant())</span>
+<span class="fc" id="L60">                        .adjustments(new java.util.ArrayList&lt;&gt;())</span>
+<span class="fc" id="L61">                        .build());</span>
+
+    }
+
+    private Mono&lt;QuoteResponse&gt; computeAndPersist(QuoteRequest r){
+<span class="fc" id="L66">        java.util.List&lt;Adjustment&gt; adjs=new java.util.ArrayList&lt;&gt;();</span>
+
+<span class="pc bpc" id="L68" title="1 of 2 branches missed.">        if(r.getYear()&gt;2015) adjs.add(adj(&quot;Año &gt; 2015&quot;,0.15));</span>
+<span class="pc bpc" id="L69" title="1 of 2 branches missed.">        if(r.getUsage()==Usage.CARGA) adjs.add(adj(&quot;Uso CARGA&quot;,0.10));</span>
+<span class="pc bpc" id="L70" title="1 of 2 branches missed.">        if(r.getDriverAge()&gt;50) adjs.add(adj(&quot;Edad &gt; 50&quot;,-0.05));</span>
+
+<span class="fc" id="L72">        String b=r.getBrand().trim().toUpperCase();</span>
+<span class="pc bpc" id="L73" title="1 of 2 branches missed.">        if(b.equals(&quot;BMW&quot;)) adjs.add(adj(&quot;Marca BMW&quot;,0.20));</span>
+<span class="nc bnc" id="L74" title="All 2 branches missed.">        else if(b.equals(&quot;AUDI&quot;)) adjs.add(adj(&quot;Marca Audi&quot;,0.10));</span>
+
+<span class="fc" id="L76">        BigDecimal sum=adjs.stream()</span>
+<span class="fc" id="L77">                .map(Adjustment::getPercent)</span>
+<span class="fc" id="L78">                .reduce(BigDecimal.ZERO, BigDecimal::add);</span>
+
+<span class="fc" id="L80">        BigDecimal total=BASE</span>
+<span class="fc" id="L81">                .multiply(BigDecimal.ONE.add(sum))</span>
+<span class="fc" id="L82">                .setScale(2, java.math.RoundingMode.HALF_UP);</span>
+
+<span class="fc" id="L84">        QuoteEntity e=QuoteEntity.builder()</span>
+<span class="fc" id="L85">                .brand(r.getBrand())</span>
+<span class="fc" id="L86">                .model(r.getModel())</span>
+<span class="fc" id="L87">                .year(r.getYear())</span>
+<span class="fc" id="L88">                .usage(r.getUsage().name())</span>
+<span class="fc" id="L89">                .driverAge(r.getDriverAge())</span>
+<span class="fc" id="L90">                .basePrice(BASE).total(total)</span>
+<span class="fc" id="L91">                .adjYear(amountOf(adjs,&quot;Año &gt; 2015&quot;))</span>
+<span class="fc" id="L92">                .adjUsage(amountOf(adjs,&quot;Uso CARGA&quot;))</span>
+<span class="fc" id="L93">                .adjAge(amountOf(adjs,&quot;Edad &gt; 50&quot;))</span>
+<span class="fc" id="L94">                .adjBrand(amountOf(adjs,&quot;Marca BMW&quot;)</span>
+<span class="fc" id="L95">                        .add(amountOf(adjs,&quot;Marca Audi&quot;)))</span>
+<span class="fc" id="L96">                .createdAt(LocalDateTime.now(ZoneOffset.UTC))</span>
+<span class="fc" id="L97">                .build();</span>
+<span class="fc" id="L98">        log.debug(&quot;Persisting quote brand={} model={} total={} traceId={}&quot;, r.getBrand(), r.getModel(), total, MDC.get(TraceFilter.TRACE_ID));</span>
+
+<span class="fc" id="L100">        return repo.save(e)</span>
+<span class="fc" id="L101">                .map(s-&gt;QuoteResponse.builder()</span>
+<span class="fc" id="L102">                        .id(s.getId())</span>
+<span class="fc" id="L103">                        .base(BASE)</span>
+<span class="fc" id="L104">                        .adjustments(adjs)</span>
+<span class="fc" id="L105">                        .total(total)</span>
+<span class="fc" id="L106">                        .createdAt(s.getCreatedAt().atOffset(ZoneOffset.UTC).toInstant())</span>
+<span class="fc" id="L107">                        .build());</span>
+
+    }
+
+    private Adjustment adj(String reason,double pct){
+
+<span class="fc" id="L113">        BigDecimal p=BigDecimal.valueOf(pct);</span>
+
+<span class="fc" id="L115">        return Adjustment.builder()</span>
+<span class="fc" id="L116">                .reason(reason)</span>
+<span class="fc" id="L117">                .percent(p)</span>
+<span class="fc" id="L118">                .amount(BASE.multiply(p)</span>
+<span class="fc" id="L119">                        .setScale(2, java.math.RoundingMode.HALF_UP))</span>
+<span class="fc" id="L120">                .build();</span>
+    }
+
+    private BigDecimal amountOf(java.util.List&lt;Adjustment&gt; a,String reason){
+
+<span class="fc" id="L125">        return a.stream()</span>
+<span class="fc" id="L126">                .filter(x-&gt;x.getReason().equals(reason))</span>
+<span class="fc" id="L127">                .map(Adjustment::getAmount)</span>
+<span class="fc" id="L128">                .reduce(BigDecimal.ZERO, BigDecimal::add);</span>
+    }
+
+    private static &lt;T&gt; T unchecked(java.util.concurrent.Callable&lt;T&gt; c){
+        try{
+<span class="fc" id="L133">            return c.call();</span>
+
+<span class="nc" id="L135">        }catch(Exception e)</span>
+        {
+<span class="nc" id="L137">            throw new RuntimeException(e);</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>
